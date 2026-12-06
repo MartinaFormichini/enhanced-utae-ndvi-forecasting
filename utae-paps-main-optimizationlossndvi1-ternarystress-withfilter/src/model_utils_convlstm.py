@@ -10,7 +10,7 @@ import torch.nn as nn
 
 
 class MultitaskForecastingHead(nn.Module):
-    """Testa multi-task allineata a model_utils_minimal (senza MSA: il tempo è nel ConvLSTM)."""
+    """Multi-task head aligned with model_utils_minimal (no MSA: time is handled by the ConvLSTM)."""
 
     def __init__(self, in_channels: int, forecast_steps: int, ndvi_stress_threshold: float = 0.4):
         super().__init__()

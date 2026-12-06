@@ -147,13 +147,13 @@ def get_model(config, mode="semantic"):
         import torch.nn.functional as F
 
         class TemporalAttentionModule(nn.Module):
-            """Modulo di attention temporale per sfruttare l'alta autocorrelazione"""
+            """Temporal attention module to exploit the high autocorrelation"""
             def __init__(self, in_channels, n_heads=8, d_model=256):
                 super(TemporalAttentionModule, self).__init__()
                 self.n_heads = n_heads
                 self.d_model = d_model
                 
-                # Proiezioni per Q, K, V
+                # Projections for Q, K, V
                 self.query_proj = nn.Linear(in_channels, d_model)
                 self.key_proj = nn.Linear(in_channels, d_model)
                 self.value_proj = nn.Linear(in_channels, d_model)
@@ -174,10 +174,10 @@ def get_model(config, mode="semantic"):
                 # x: (B, C, H, W)
                 B, C, H, W = x.shape
                 
-                # Reshape per attention: (B, H*W, C)
+                # Reshape for attention: (B, H*W, C)
                 x_flat = x.view(B, C, H*W).transpose(1, 2)  # (B, H*W, C)
                 
-                # Proiezioni
+                # Projections
                 q = self.query_proj(x_flat)  # (B, H*W, d_model)
                 k = self.key_proj(x_flat)    # (B, H*W, d_model)
                 v = self.value_proj(x_flat)  # (B, H*W, d_model)
@@ -197,7 +197,7 @@ def get_model(config, mode="semantic"):
                 return output
 
         class ResidualBlock(nn.Module):
-            """Blocco residuale per la forecasting head"""
+            """Residual block for the forecasting head"""
             def __init__(self, in_channels, out_channels):
                 super(ResidualBlock, self).__init__()
                 self.conv1 = nn.Conv2d(in_channels, out_channels, 3, padding=1)
@@ -220,11 +220,11 @@ def get_model(config, mode="semantic"):
                 return F.relu(out + residual)
 
         class EnhancedForecastingHead(nn.Module):
-            """Testa di forecasting migliorata con temporal attention e residual blocks"""
+            """Improved forecasting head with temporal attention and residual blocks"""
             def __init__(self, in_channels, forecast_steps, ndvi_stress_threshold=0.4):
                 super(EnhancedForecastingHead, self).__init__()
                 
-                # Temporal Attention per sfruttare l'autocorrelazione +302%
+                # Temporal attention to exploit the high autocorrelation (+302%)
                 self.temporal_attention = TemporalAttentionModule(in_channels, n_heads=8, d_model=256)
                 
                 # Feature enhancement
@@ -237,7 +237,7 @@ def get_model(config, mode="semantic"):
                     nn.ReLU()
                 )
                 
-                # NDVI Map Branch con residual blocks
+                # NDVI map branch with residual blocks
                 self.ndvi_residual1 = ResidualBlock(128, 96)
                 self.ndvi_residual2 = ResidualBlock(96, 64)
                 self.ndvi_residual3 = ResidualBlock(64, 48)
@@ -247,10 +247,10 @@ def get_model(config, mode="semantic"):
                     nn.BatchNorm2d(32),
                     nn.ReLU(),
                     nn.Conv2d(32, forecast_steps, 1),
-                    nn.Tanh()  # Output tra -1 e 1 per NDVI
+                    nn.Tanh()  # Output between -1 and 1 for NDVI
                 )
                 
-                # NDVI Mean Branch migliorato
+                # Improved NDVI mean branch
                 self.ndvi_mean = nn.Sequential(
                     nn.AdaptiveAvgPool2d(1),
                     nn.Flatten(),
@@ -263,7 +263,7 @@ def get_model(config, mode="semantic"):
                     nn.Linear(64, 32),
                     nn.ReLU(),
                     nn.Linear(32, forecast_steps),
-                    nn.Tanh()  # Output tra -1 e 1 per NDVI
+                    nn.Tanh()  # Output between -1 and 1 for NDVI
                 )
                 
                 # Stress Global Branch
@@ -278,7 +278,7 @@ def get_model(config, mode="semantic"):
                     nn.Linear(32, 16),
                     nn.ReLU(),
                     nn.Linear(16, forecast_steps),
-                    nn.Sigmoid()  # Output tra 0 e 1 per probabilità stress
+                    nn.Sigmoid()  # Output between 0 and 1 for stress probability
                 )
                 
                 self.ndvi_stress_threshold = ndvi_stress_threshold
@@ -286,13 +286,13 @@ def get_model(config, mode="semantic"):
             def forward(self, x):
                 # x: (B, C, H, W)
                 
-                # Apply temporal attention per sfruttare autocorrelazione
+                # Apply temporal attention to exploit autocorrelation
                 x_attended = self.temporal_attention(x)
                 
                 # Feature enhancement
                 features = self.feature_enhance(x_attended)
                 
-                # NDVI Map con residual blocks
+                # NDVI map with residual blocks
                 ndvi_features = self.ndvi_residual1(features)
                 ndvi_features = self.ndvi_residual2(ndvi_features)
                 ndvi_features = self.ndvi_residual3(ndvi_features)
@@ -302,21 +302,21 @@ def get_model(config, mode="semantic"):
                 ndvi_mean = self.ndvi_mean(features)  # (B, forecast_steps)
                 ndvi_mean = ndvi_mean.unsqueeze(-1)  # (B, forecast_steps, 1)
                 
-                # Stress globale
+                # Global stress
                 stress_global = self.stress_global(features)  # (B, forecast_steps)
                 stress_global = stress_global.unsqueeze(-1)  # (B, forecast_steps, 1)
                 
-                # Stress map basato su NDVI map
+                # Stress map based on the NDVI map
                 stress_map = torch.sigmoid((self.ndvi_stress_threshold - ndvi_map) * 5.0)
                 
                 return ndvi_map, ndvi_mean, stress_global, stress_map
 
-        # Crea UTAE backbone con più feature channels
+        # Build the UTAE backbone with more feature channels
         backbone = UTAE(
             input_dim=10,
             encoder_widths=config.encoder_widths,
             decoder_widths=config.decoder_widths,
-            out_conv=[32, 64],  # Aumentato da 32 a 64 channels
+            out_conv=[32, 64],  # Increased from 32 to 64 channels
             str_conv_k=config.str_conv_k,
             str_conv_s=config.str_conv_s,
             str_conv_p=config.str_conv_p,
@@ -331,7 +331,7 @@ def get_model(config, mode="semantic"):
             padding_mode=config.padding_mode,
         )
         
-        # Crea testa di forecasting migliorata
+        # Build the improved forecasting head
         head = EnhancedForecastingHead(64, config.forecast_steps, config.ndvi_stress_threshold)
         
         class FullModel(nn.Module):

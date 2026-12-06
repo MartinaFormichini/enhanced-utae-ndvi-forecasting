@@ -170,14 +170,14 @@ class PASTIS_Dataset(tdata.Dataset):
             self.norm = None
         print("Dataset ready.")
 
-        # Check rapido per forecasting
+        # Quick check for forecasting
         if self.target == "forecasting":
             min_length = min([len(self.get_dates(pid, self.sats[0])) for pid in self.id_patches])
             if min_length < self.input_steps + self.forecast_steps:
-                print(f"⚠️  ATTENZIONE: Minima lunghezza serie ({min_length}) < richiesta ({self.input_steps + self.forecast_steps})")
+                print(f"⚠️  WARNING: minimum series length ({min_length}) < required ({self.input_steps + self.forecast_steps})")
             else:
-                print(f"✅ Serie temporali OK: min={min_length}, richiesto={self.input_steps + self.forecast_steps}")
-            print(f"[INFO] Forecast lag calendario: {self.forecast_lag_days:g} giorni")
+                print(f"✅ Time series OK: min={min_length}, required={self.input_steps + self.forecast_steps}")
+            print(f"[INFO] Calendar forecast lag: {self.forecast_lag_days:g} days")
 
     def __len__(self):
         return self.len
@@ -186,105 +186,105 @@ class PASTIS_Dataset(tdata.Dataset):
         return self.date_range[np.where(self.date_tables[sat][id_patch] == 1)[0]]
 
     def augment_spatial(self, x, h_flip=None, v_flip=None, rot_k=None):
-        """Augmentazione spaziale migliorata: SOLO flip orizzontale conservativo
-        Per dati satellitari georeferenziati, evitiamo rotazioni e flip verticale.
-        Manteniamo solo trasformazioni che preservano la coerenza geografica.
+        """Improved spatial augmentation: conservative horizontal flip ONLY.
+        For georeferenced satellite data, rotations and vertical flips are avoided.
+        Only transformations that preserve geographic consistency are kept.
         """
-        # x: (T, C, H, W) o (T, H, W)
+        # x: (T, C, H, W) or (T, H, W)
         if not self.apply_augmentation:
             return x
         
-        # Solo flip orizzontale (25% probabilità, molto conservativo)
-        # Evitiamo flip verticale e rotazioni per dati geografici
+        # Horizontal flip only (25% probability, very conservative)
+        # Avoid vertical flips and rotations for geographic data
         if h_flip is None:
-            h_flip = torch.rand(1) > 0.75  # 25% probabilità (molto conservativo)
+            h_flip = torch.rand(1) > 0.75  # 25% probability (very conservative)
         if h_flip:
             x = torch.flip(x, dims=[-1])
         
-        # Flip verticale e rotazioni DISABILITATE per dati georeferenziati
-        # Non hanno senso fisico e possono distorcere la geografia
+        # Vertical flip and rotations DISABLED for georeferenced data
+        # They have no physical meaning and may distort the geography
         
         return x
     
     def augment_spectral(self, x):
-        """Augmentazione spettrale migliorata: variazione atmosferica realistica
-        Invece di noise casuale, simuliamo variazioni atmosferiche realistiche
-        che possono verificarsi in dati satellitari reali.
+        """Improved spectral augmentation: realistic atmospheric variation.
+        Instead of random noise, realistic atmospheric variations
+        that can occur in real satellite data are simulated.
         """
         # x: (T, C, H, W)
         if not self.apply_augmentation:
             return x
         
-        # Probabilità di applicare augmentation spettrale: 15% (molto conservativo)
+        # Probability of applying spectral augmentation: 15% (very conservative)
         if torch.rand(1) > 0.85:
-            return x  # La maggior parte delle volte non applicare nulla
+            return x  # Most of the time, apply nothing
         
-        # 1. Variazione di brillantezza per canale (simula condizioni atmosferiche)
-        # Solo 10% di variazione massima, molto conservativo
-        if torch.rand(1) > 0.5:  # 50% probabilità di applicare
+        # 1. Per-channel brightness variation (simulates atmospheric conditions)
+        # At most 10% variation, very conservative
+        if torch.rand(1) > 0.5:  # 50% probability of applying
             brightness_factor = 1.0 + (torch.rand(1).item() - 0.5) * 0.1  # ±5%
             x = x * brightness_factor
         
-        # 2. Variazione leggera per banda (simula condizioni di illuminazione)
-        # Applica variazioni diverse per bande ottiche vs termiche
-        # Bande visibili (0-6) possono avere variazioni leggermente diverse
-        if torch.rand(1) > 0.6:  # 40% probabilità
-            for c in range(min(x.shape[1], 7)):  # Solo per prime 7 bande (ottiche)
-                if torch.rand(1) > 0.7:  # 30% probabilità per ogni banda
+        # 2. Slight per-band variation (simulates illumination conditions)
+        # Apply different variations to optical vs. other bands
+        # Visible bands (0-6) may have slightly different variations
+        if torch.rand(1) > 0.6:  # 40% probability
+            for c in range(min(x.shape[1], 7)):  # Only for the first 7 (optical) bands
+                if torch.rand(1) > 0.7:  # 30% probability for each band
                     band_factor = 1.0 + (torch.rand(1).item() - 0.5) * 0.05  # ±2.5%
                     x[:, c] = x[:, c] * band_factor
         
-        # CLAMP finale per evitare valori fuori range
-        x = torch.clamp(x, -3.0, 3.0)  # Range conservativo per dati normalizzati
+        # Final CLAMP to avoid out-of-range values
+        x = torch.clamp(x, -3.0, 3.0)  # Conservative range for normalised data
         
         return x
     
     def augment_temporal(self, x):
-        """Augmentazione temporale migliorata: temporal dropout conservativo
-        Invece di shift che rompe l'allineamento, usiamo dropout temporale
-        che maschera alcuni timestep per migliorare la robustezza.
+        """Improved temporal augmentation: conservative temporal dropout.
+        Instead of shifts that break alignment, temporal dropout is used,
+        masking some time steps to improve robustness.
         """
         # x: (T, ...)
         if not self.apply_augmentation:
             return x
         
-        # Temporal dropout: maschera casualmente alcuni timestep (15% probabilità)
+        # Temporal dropout: randomly mask some time steps (15% probability)
         if torch.rand(1) > 0.85:
-            return x  # La maggior parte delle volte non applicare nulla
+            return x  # Most of the time, apply nothing
         
-        # Maschera casualmente fino al 10% dei timestep
+        # Randomly mask up to 10% of the time steps
         T = x.shape[0]
         if T > 1:
-            n_drop = max(1, int(T * 0.1))  # Massimo 10% dei timestep
+            n_drop = max(1, int(T * 0.1))  # At most 10% of the time steps
             drop_indices = torch.randperm(T)[:n_drop]
-            # Interpola i valori mascherati dai vicini invece di azzerare
-            # Questo mantiene più informazione rispetto al semplice dropout
+            # Interpolate masked values from neighbours instead of zeroing them
+            # This keeps more information than plain dropout
             for idx in drop_indices:
                 if idx > 0 and idx < T - 1:
-                    # Interpola dal timestep precedente e successivo
+                    # Interpolate from the previous and next time steps
                     x[idx] = 0.5 * x[idx-1] + 0.5 * x[idx+1]
                 elif idx == 0 and T > 1:
-                    x[idx] = x[idx+1]  # Usa il successivo
+                    x[idx] = x[idx+1]  # Use the next one
                 elif idx == T - 1 and T > 1:
-                    x[idx] = x[idx-1]  # Usa il precedente
+                    x[idx] = x[idx-1]  # Use the previous one
         
         return x
     
     def augment_ndvi_data(self, ndvi_data):
-        """Augmentazione per NDVI target: DISABILITATA"""
-        # IMPORTANTE: NON augmentiamo il target!
-        # Aggiungere noise al target confonde l'apprendimento del modello
-        # Il modello deve imparare a predire il target reale, non una versione rumorosa
-        return ndvi_data  # Nessuna augmentation sul target
+        """Augmentation of the NDVI target: DISABLED"""
+        # IMPORTANT: the target is NOT augmented!
+        # Adding noise to the target confuses model learning
+        # The model must learn to predict the real target, not a noisy version of it
+        return ndvi_data  # No augmentation on the target
     
     def improved_ndvi_normalization(self, ndvi_data):
-        """Normalizzazione NDVI migliorata (non cambia se non necessario)"""
-        # Mantieni la normalizzazione già fatta, solo clamp finale
+        """Improved NDVI normalisation (unchanged unless needed)"""
+        # Keep the existing normalisation, final clamp only
         return torch.clamp(ndvi_data, -1, 1)
 
     def _interp_ndvi_at_offset(self, ndvi_series, dates, query_offset):
         """
-        Interpola linearmente NDVI alla data query_offset usando le due acquisizioni adiacenti.
+        Linearly interpolate NDVI at date query_offset using the two adjacent acquisitions.
         ndvi_series: (T, H, W), dates: (T,)
         """
         idx_right = int(np.searchsorted(dates, query_offset, side="left"))
@@ -301,13 +301,13 @@ class PASTIS_Dataset(tdata.Dataset):
         return (1.0 - alpha) * ndvi_series[idx_left] + alpha * ndvi_series[idx_right]
 
     def _frame_at_nearest_date(self, x, dates, query_offset):
-        """Frame Sentinel-2 (C,H,W) all'acquisizione più vicina a query_offset (giorni)."""
+        """Sentinel-2 frame (C,H,W) of the acquisition closest to query_offset (days)."""
         idx = int(np.argmin(np.abs(dates - float(query_offset))))
         return x[idx]
     
     def __getitem__(self, item):
         id_patch = self.id_patches[item]
-        # Carica la serie temporale Sentinel-2
+        # Load the Sentinel-2 time series
         data = {
             satellite: np.load(
                 os.path.join(
@@ -321,26 +321,26 @@ class PASTIS_Dataset(tdata.Dataset):
         data = {s: torch.from_numpy(a) for s, a in data.items()}
         x = data[self.sats[0]]  # (T, C, H, W)
         T = x.shape[0]
-        # Calcola NDVI per ogni t
-        # Calcola NDVI con normalizzazione automatica
+        # Compute NDVI for each t
+        # Compute NDVI with automatic normalisation
         nir_band = x[:, 7]  # NIR band (banda 8)
         red_band = x[:, 2]  # Red band (banda 3)
         
-        # Normalizza bande automaticamente se valori anomali
+        # Automatically rescale bands if values are anomalous
         if nir_band.max() > 10000:
-            nir_band = nir_band / 10  # Riduci di 10x
+            nir_band = nir_band / 10  # Reduce by 10x
         if red_band.max() > 10000:
-            red_band = red_band / 10  # Riduci di 10x
+            red_band = red_band / 10  # Reduce by 10x
         
-        # Calcola NDVI con bande normalizzate
+        # Compute NDVI with normalised bands
         ndvi_series = (nir_band - red_band) / (nir_band + red_band + 1e-6)  # (T, H, W)
         
-        # Forza NDVI in range realistico se anomalo
+        # Force NDVI into a realistic range if anomalous
         if torch.any(torch.abs(ndvi_series) > 100):
             ndvi_series = torch.clamp(ndvi_series, -1, 1)
         dates = self.get_dates(id_patch, self.sats[0]).astype(np.float32)
         if T < self.input_steps:
-            raise ValueError(f"Patch {id_patch} troppo corta per input_steps={self.input_steps}")
+            raise ValueError(f"Patch {id_patch} too short for input_steps={self.input_steps}")
 
         max_target_offset = float(dates[-1])
         valid_t0 = []
@@ -352,7 +352,7 @@ class PASTIS_Dataset(tdata.Dataset):
                 valid_t0.append(start)
         if not valid_t0:
             raise ValueError(
-                f"Patch {id_patch} senza finestre valide per forecasting con lag={self.forecast_lag_days:g} giorni"
+                f"Patch {id_patch} has no valid forecasting window with lag={self.forecast_lag_days:g} days"
             )
 
         t0 = int(np.random.choice(valid_t0))
@@ -368,54 +368,54 @@ class PASTIS_Dataset(tdata.Dataset):
             dim=0,
         )  # (forecast_steps, H, W)
 
-        # Frame S2 grezzi (non normalizzati) alla data più vicina a ciascun target NDVI:
-        # usati dal cloud detector per una maschera per timestep di forecast.
+        # Raw (non-normalised) S2 frames at the date closest to each NDVI target:
+        # used by the cloud detector to build one mask per forecast time step.
         s2_target_steps = torch.stack(
             [self._frame_at_nearest_date(x, dates, q) for q in query_offsets],
             dim=0,
         )  # (forecast_steps, C, H, W)
 
-        # Applica normalizzazione canale-wise agli input del modello.
-        # NOTE: il target NDVI resta in scala fisica e non va normalizzato qui.
+        # Apply channel-wise normalisation to the model inputs.
+        # NOTE: the NDVI target stays in physical scale and must not be normalised here.
         if self.norm is not None:
             sat = self.sats[0]
             mean, std = self.norm[sat]
             x_in = (x_in - mean[None, :, None, None]) / (std[None, :, None, None] + 1e-6)
         
-        # APPLICA AUGMENTATION MIGLIORATA AGLI INPUT se in training mode
-        # Augmentation conservativa e realistica per dati satellitari georeferenziati
+        # APPLY IMPROVED AUGMENTATION TO THE INPUTS in training mode
+        # Conservative, realistic augmentation for georeferenced satellite data
         if self.apply_augmentation:
-            # Genera parametri di trasformazione spaziale una volta sola
-            # per applicare le stesse trasformazioni a input e target
-            h_flip = torch.rand(1) > 0.75  # 25% probabilità (molto conservativo)
+            # Generate the spatial transformation parameters only once
+            # so that the same transformations are applied to input and target
+            h_flip = torch.rand(1) > 0.75  # 25% probability (very conservative)
             
-            # 1. Augmentazione spaziale: SOLO flip orizzontale (stessa per input e target)
-            # Mantiene coerenza geometrica tra input e target NDVI
+            # 1. Spatial augmentation: horizontal flip ONLY (same for input and target)
+            # Keeps geometric consistency between input and NDVI target
             x_in = self.augment_spatial(x_in, h_flip=h_flip)
             ndvi_target = self.augment_spatial(ndvi_target, h_flip=h_flip)
             s2_target_steps = self.augment_spatial(s2_target_steps, h_flip=h_flip)
             
-            # 2. Augmentazione spettrale: variazioni atmosferiche realistiche
-            # Solo per input, NON per target (il target NDVI è già calcolato)
+            # 2. Spectral augmentation: realistic atmospheric variations
+            # Input only, NOT target (the NDVI target is already computed)
             x_in = self.augment_spectral(x_in)
             
-            # 3. Augmentazione temporale: temporal dropout conservativo
-            # Solo per input, mantiene allineamento temporale con target
+            # 3. Temporal augmentation: conservative temporal dropout
+            # Input only, keeps temporal alignment with the target
             x_in = self.augment_temporal(x_in)
             
-            # NOTA: NON augmentiamo il target NDVI direttamente
-            # Il target viene augmentato solo spazialmente per mantenere coerenza
+            # NOTE: the NDVI target is NOT augmented directly
+            # The target is only spatially augmented, for consistency
         
         # IMPORTANT:
-        # Il target NDVI e gia in scala fisica [-1, 1]. Evitiamo qualsiasi
-        # normalizzazione per-patch, che altera la distribuzione tra campioni
-        # e rende incoerente la soglia stress (ndvi_stress_threshold).
+        # The NDVI target is already in physical scale [-1, 1]. Any
+        # per-patch normalisation is avoided, since it alters the distribution across samples
+        # and makes the stress threshold (ndvi_stress_threshold) inconsistent.
         ndvi_target = torch.clamp(ndvi_target, -1.0, 1.0)
         
-        # Usa reshape invece di view per gestire tensori non contigui dopo augmentation
+        # Use reshape instead of view to handle non-contiguous tensors after augmentation
         ndvi_mean_target = ndvi_target.reshape(self.forecast_steps, -1).mean(dim=1, keepdim=True)  # (forecast_steps, 1)
 
-        # Stress ternario da NDVI medio:
+        # Ternary stress from mean NDVI:
         # 0 = healthy  (NDVI >= 0.4)
         # 1 = warning  (0.1 <= NDVI < 0.4)
         # 2 = critical (NDVI < 0.1)
@@ -423,7 +423,7 @@ class PASTIS_Dataset(tdata.Dataset):
         stress_target[(ndvi_mean_target >= 0.1) & (ndvi_mean_target < 0.4)] = 1
         stress_target[ndvi_mean_target < 0.1] = 2
         
-        # Date input e target (target su lag di calendario, non "indice successivo")
+        # Input and target dates (target at a calendar lag, not the "next index")
         dates_in = torch.from_numpy(dates[t0:t0 + self.input_steps])
         dates_target = torch.tensor(query_offsets, dtype=dates_in.dtype)
         
@@ -436,11 +436,11 @@ class PASTIS_Dataset(tdata.Dataset):
         }
 
     def check_temporal_length(self):
-        """Verifica la lunghezza delle serie temporali per forecasting"""
+        """Check the time-series length for forecasting"""
         min_lengths = []
         valid_patches = []
         
-        print("=== VERIFICA LUNGHEZZA SERIE TEMPORALI ===")
+        print("=== TIME-SERIES LENGTH CHECK ===")
         for patch_id in self.id_patches:
             dates = self.get_dates(patch_id, self.sats[0])
             min_lengths.append(len(dates))
@@ -452,16 +452,16 @@ class PASTIS_Dataset(tdata.Dataset):
         avg_length = np.mean(min_lengths)
         required_length = self.input_steps + self.forecast_steps
         
-        print(f"Lunghezza minima serie temporale: {min_length}")
-        print(f"Lunghezza media serie temporale: {avg_length:.1f}")
-        print(f"Lunghezza richiesta per forecasting: {required_length}")
-        print(f"Patch totali: {len(self.id_patches)}")
-        print(f"Patch validi per forecasting: {len(valid_patches)}")
-        print(f"Patch troppo corte: {len(self.id_patches) - len(valid_patches)}")
+        print(f"Minimum time-series length: {min_length}")
+        print(f"Mean time-series length: {avg_length:.1f}")
+        print(f"Length required for forecasting: {required_length}")
+        print(f"Total patches: {len(self.id_patches)}")
+        print(f"Valid patches for forecasting: {len(valid_patches)}")
+        print(f"Patches too short: {len(self.id_patches) - len(valid_patches)}")
         
         if min_length < required_length:
-            print(f"⚠️  ATTENZIONE: Alcuni patch sono troppo corti per forecasting!")
-            print(f"   Patch con serie < {required_length}: {len(self.id_patches) - len(valid_patches)}")
+            print(f"⚠️  WARNING: some patches are too short for forecasting!")
+            print(f"   Patches with series < {required_length}: {len(self.id_patches) - len(valid_patches)}")
         
         return valid_patches
 

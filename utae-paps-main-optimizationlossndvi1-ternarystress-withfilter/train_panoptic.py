@@ -96,7 +96,7 @@ parser.add_argument(
     "--save_every_n_epochs",
     default=5,
     type=int,
-    help="(forecasting) Salva model_epoch_*.pth.tar ogni N epoche; ultima epoca sempre salvata.",
+    help="(forecasting) Save model_epoch_*.pth.tar every N epochs; the last epoch is always saved.",
 )
 
 ## Thresholds
@@ -189,87 +189,87 @@ parser.add_argument(
     help="If specified, the whole dataset is kept in RAM",
 )
 
-parser.add_argument("--mode", default="panoptic", type=str, help="Modalità di training: panoptic, semantic, forecasting")
-parser.add_argument("--plot_val_loss", action="store_true", help="Plotta la curva di validation loss da trainlog.json al termine")
-parser.add_argument("--forecasting_decoder_type", default="gru", type=str, help="Tipo di decoder per la testa di forecasting: 'gru' o 'transformer'")
-parser.add_argument("--forecasting_hidden_dim", default=128, type=int, help="Dimensione hidden del decoder di forecasting")
-parser.add_argument("--forecasting_n_layers", default=1, type=int, help="Numero di layer del decoder di forecasting")
-parser.add_argument("--forecasting_forecast_steps", default=2, type=int, help="Numero di passi di forecasting (forecast steps)")
+parser.add_argument("--mode", default="panoptic", type=str, help="Training mode: panoptic, semantic, forecasting")
+parser.add_argument("--plot_val_loss", action="store_true", help="Plot the validation-loss curve from trainlog.json at the end")
+parser.add_argument("--forecasting_decoder_type", default="gru", type=str, help="Decoder type for the forecasting head: 'gru' or 'transformer'")
+parser.add_argument("--forecasting_hidden_dim", default=128, type=int, help="Hidden size of the forecasting decoder")
+parser.add_argument("--forecasting_n_layers", default=1, type=int, help="Number of layers of the forecasting decoder")
+parser.add_argument("--forecasting_forecast_steps", default=2, type=int, help="Number of forecasting steps (forecast steps)")
 parser.add_argument("--valid_patches_path", default=None, type=str, help="Path to file with valid patch IDs for forecasting")
-parser.add_argument("--input_steps", default=4, type=int, help="Numero di step temporali di input")
-parser.add_argument("--forecast_steps", default=2, type=int, help="Numero di step temporali da prevedere")
-parser.add_argument("--forecast_lag_days", default=7.0, type=float, help="Lag temporale in giorni per ciascun forecast step (default: 7)")
-parser.add_argument("--ndvi_stress_threshold", default=0.4, type=float, help="Soglia alta NDVI per stress ternario (healthy >= 0.4)")
+parser.add_argument("--input_steps", default=4, type=int, help="Number of input time steps")
+parser.add_argument("--forecast_steps", default=2, type=int, help="Number of time steps to predict")
+parser.add_argument("--forecast_lag_days", default=7.0, type=float, help="Time lag in days for each forecast step (default: 7)")
+parser.add_argument("--ndvi_stress_threshold", default=0.4, type=float, help="Upper NDVI threshold for ternary stress (healthy >= 0.4)")
 parser.add_argument("--lr_scheduler", default=None, type=str, help="Learning rate scheduler: 'step' or 'cosine'")
 parser.add_argument("--lr_step_size", default=50, type=int, help="Step size for learning rate scheduler")
 parser.add_argument("--lr_gamma", default=0.5, type=float, help="Gamma for learning rate scheduler")
-parser.add_argument("--weight_ndvi_map", default=1.0, type=float, help="Peso λ1 per NDVI map loss (default: 1.0, come nell'articolo)")
-parser.add_argument("--weight_ndvi_mean", default=0.5, type=float, help="Peso λ2 per NDVI mean loss (default: 0.5, come nell'articolo)")
-parser.add_argument("--weight_stress", default=0.3, type=float, help="Peso λ3 = λ4 per le due stress loss, globale e pixel-wise (default: 0.3, come nell'articolo)")
+parser.add_argument("--weight_ndvi_map", default=1.0, type=float, help="Weight λ1 for the NDVI map loss (default: 1.0, as in the paper)")
+parser.add_argument("--weight_ndvi_mean", default=0.5, type=float, help="Weight λ2 for the NDVI mean loss (default: 0.5, as in the paper)")
+parser.add_argument("--weight_stress", default=0.3, type=float, help="Weight λ3 = λ4 for the two stress losses, global and pixel-wise (default: 0.3, as in the paper)")
 parser.add_argument(
     "--ndvi_only_loss",
     action="store_true",
-    help="Pretrain NDVI: ottimizza solo loss_ndvi_map + loss_ndvi_mean. Stress disattivato in loss e validazione.",
+    help="NDVI pretraining: optimise only loss_ndvi_map + loss_ndvi_mean. Stress disabled in loss and validation.",
 )
-parser.add_argument("--ndvi_loss_type", default="mse", type=str, choices=["mse", "mse_mae", "mae", "huber"], help="Tipo di loss per NDVI: 'mse' (solo MSE), 'mse_mae' (70%% MSE + 30%% MAE), 'mae' (solo MAE), 'huber' (Huber loss)")
+parser.add_argument("--ndvi_loss_type", default="mse", type=str, choices=["mse", "mse_mae", "mae", "huber"], help="NDVI loss type: 'mse' (MSE only), 'mse_mae' (70%% MSE + 30%% MAE), 'mae' (MAE only), 'huber' (Huber loss)")
 parser.add_argument(
     "--resume_path",
     default="",
     type=str,
-    help="Checkpoint path per riprendere il training forecasting (state_dict + optimizer).",
+    help="Checkpoint path to resume forecasting training (state_dict + optimizer).",
 )
 parser.add_argument(
     "--use_focal_stress",
     action="store_true",
-    help="Usa modulazione focal (multiclass) sulla CrossEntropy dello stress (globale e map)",
+    help="Use focal modulation (multiclass) on the stress CrossEntropy (global and map)",
 )
 parser.add_argument(
     "--focal_gamma",
     default=2.0,
     type=float,
-    help="Gamma focal per lo stress multiclass (default: 2.0). Disattiva focal con --focal_gamma 0",
+    help="Focal gamma for multiclass stress (default: 2.0). Disable focal with --focal_gamma 0",
 )
 parser.add_argument(
     "--focal_alpha",
     default=1.0,
     type=float,
-    help="(Deprecato) Non usato nella loss multiclass attuale; mantenuto solo per compatibilita` CLI.",
+    help="(Deprecated) Not used in the current multiclass loss; kept only for CLI compatibility.",
 )
 parser.add_argument(
     "--stress_class_weight_mode",
     default="auto",
     type=str,
     choices=["auto", "none"],
-    help="Pesi classe per stress ternario: 'auto' stima frequenze su train set, 'none' uniforma",
+    help="Class weights for ternary stress: 'auto' estimates frequencies on the training set, 'none' uses uniform weights",
 )
 parser.add_argument(
     "--stress_weight_estimation_max_samples",
     default=0,
     type=int,
-    help="Se >0, stima pesi stress solo sui primi N campioni del train set (piu` veloce). 0 = usa tutto il train set.",
+    help="If >0, estimate stress weights only on the first N training samples (faster). 0 = use the whole training set.",
 )
 parser.add_argument(
     "--stress_label_smoothing",
     default=0.0,
     type=float,
-    help="Label smoothing per CrossEntropy dello stress (0.0 disabilitato). Tipico: 0.02-0.05",
+    help="Label smoothing for the stress CrossEntropy (0.0 = disabled). Typical: 0.02-0.05",
 )
 parser.add_argument(
     "--use_cloud_mask_train",
     action="store_true",
-    help="Nel training forecasting maschera NDVI map/mean loss sui pixel clear usando una U-Net cloud detector congelata.",
+    help="In forecasting training, restrict the NDVI map/mean losses to clear pixels using a frozen U-Net cloud detector.",
 )
 parser.add_argument(
     "--cloud_detector_weights",
     default="",
     type=str,
-    help="Checkpoint della U-Net cloud detector usata solo per il masked training forecasting.",
+    help="Checkpoint of the U-Net cloud detector, used only for masked forecasting training.",
 )
 parser.add_argument(
     "--cloud_threshold",
     default=0.4,
     type=float,
-    help="Soglia su cloud probability per marcare un pixel come non valido nel masked training (default: 0.4).",
+    help="Cloud-probability threshold to mark a pixel as invalid in masked training (default: 0.4).",
 )
 
 list_args = ["encoder_widths", "decoder_widths", "out_conv"]
@@ -410,7 +410,7 @@ def recursive_todevice(x, device):
 
 def prepare_output(config):
     os.makedirs(config.res_dir, exist_ok=True)
-    # Crea solo la directory per il fold 1
+    # Create only the directory for fold 1
     os.makedirs(os.path.join(config.res_dir, "Fold_1"), exist_ok=True)
 
 
@@ -430,19 +430,19 @@ def save_results(fold, metrics, table, config):
 
 
 def plot_validation_loss(fold_dir, title_suffix=""):
-    """Legge Fold_{k}/trainlog.json e plotta la curva di val_loss nel tempo (epoche)."""
+    """Read Fold_{k}/trainlog.json and plot the val_loss curve over time (epochs)."""
     log_path = os.path.join(fold_dir, "trainlog.json")
     if not os.path.exists(log_path):
-        print(f"[WARNING] plot_validation_loss: file non trovato: {log_path}")
+        print(f"[WARNING] plot_validation_loss: file not found: {log_path}")
         return
     try:
         with open(log_path, "r") as f:
             trainlog = json.load(f)
     except Exception as e:
-        print(f"[WARNING] plot_validation_loss: errore nel leggere {log_path}: {e}")
+        print(f"[WARNING] plot_validation_loss: error reading {log_path}: {e}")
         return
     if not isinstance(trainlog, dict) or len(trainlog) == 0:
-        print(f"[WARNING] plot_validation_loss: trainlog vuoto o formato inatteso: {log_path}")
+        print(f"[WARNING] plot_validation_loss: empty trainlog or unexpected format: {log_path}")
         return
     # trainlog: {epoch(str or int): { 'val_loss': ..., ... }}
     epochs = []
@@ -458,9 +458,9 @@ def plot_validation_loss(fold_dir, title_suffix=""):
             epochs.append(ep)
             vals.append(metrics["val_loss"])
     if len(epochs) == 0:
-        print(f"[INFO] plot_validation_loss: nessuna chiave 'val_loss' trovata in {log_path}")
+        print(f"[INFO] plot_validation_loss: no 'val_loss' key found in {log_path}")
         return
-    # Ordina per epoca
+    # Sort by epoch
     order = np.argsort(np.array(epochs))
     epochs_sorted = np.array(epochs)[order]
     vals_sorted = np.array(vals, dtype=float)[order]
@@ -513,9 +513,9 @@ class FocalLoss(torch.nn.Module):
 
 def _estimate_stress_class_weights_from_dataset(dt_train, max_samples: int = 0):
     """
-    Stima pesi classe per stress ternario usando:
-    - stress_target (media NDVI per step)
-    - classi pixel-wise da ndvi_target (stesse soglie del training)
+    Estimate class weights for ternary stress using:
+    - stress_target (mean NDVI per step)
+    - pixel-wise classes from ndvi_target (same thresholds as in training)
     """
     num_classes = 3
     global_counts = torch.zeros(num_classes, dtype=torch.float64)
@@ -559,7 +559,7 @@ def _stress_ce_loss(
     focal_gamma: float,
 ) -> torch.Tensor:
     """
-    logits: (N, C, ...) target: (N, ...) con classi long
+    logits: (N, C, ...) target: (N, ...) with long class indices
     """
     if not use_focal or focal_gamma <= 0:
         return F.cross_entropy(
@@ -579,8 +579,8 @@ def _stress_ce_loss(
     loss = focal * ce
     if weight is not None:
         wvec = weight.to(device=loss.device, dtype=loss.dtype)
-        # weight[target] mantiene la forma di target (N,) o (N,H,W); evita gather+view(-1)
-        # che appiattisce i pesi e rompe il broadcast con loss spaziale.
+        # weight[target] keeps the shape of target, (N,) or (N,H,W); avoids gather+view(-1)
+        # which flattens the weights and breaks broadcasting with the spatial loss.
         w = wvec[target.long()]
         loss = loss * w
     return loss.mean()
@@ -589,7 +589,7 @@ def _stress_ce_loss(
 def _multiclass_confusion_from_probs(
     probs: torch.Tensor, targets: torch.Tensor, num_classes: int = 3
 ) -> torch.Tensor:
-    """Confusion matrix multiclass da probabilita` (ultima dim = classi) e target interi."""
+    """Multiclass confusion matrix from probabilities (last dim = classes) and integer targets."""
     with torch.no_grad():
         p = probs.detach()
         t = targets.detach().long()
@@ -606,7 +606,7 @@ def _multiclass_confusion_from_probs(
 
 
 def _multiclass_metrics_from_confusion(cm: torch.Tensor) -> dict:
-    """Accuracy + macro precision/recall/f1/iou per stress ternario."""
+    """Accuracy + macro precision/recall/f1/iou for ternary stress."""
     cm = cm.to(torch.float64)
     total = cm.sum().item()
     correct = torch.diag(cm).sum().item()
@@ -727,8 +727,8 @@ def _infer_cloud_detector_spec(state_dict: dict) -> tuple[int, int, int]:
     head_weight = state_dict.get("head.weight")
     if first_weight is None or head_weight is None:
         raise KeyError(
-            "Checkpoint cloud detector non compatibile con la U-Net RGB attesa "
-            "(chiavi mancanti: 'enc1.block.0.weight' e/o 'head.weight')."
+            "Cloud-detector checkpoint not compatible with the expected RGB U-Net "
+            "(missing keys: 'enc1.block.0.weight' and/or 'head.weight')."
         )
     in_channels = int(first_weight.shape[1])
     base_channels = int(first_weight.shape[0])
@@ -738,7 +738,7 @@ def _infer_cloud_detector_spec(state_dict: dict) -> tuple[int, int, int]:
 
 def load_cloud_detector(checkpoint_path: str, device: torch.device) -> nn.Module:
     if not os.path.exists(checkpoint_path):
-        raise FileNotFoundError(f"Checkpoint cloud detector non trovato: {checkpoint_path}")
+        raise FileNotFoundError(f"Cloud-detector checkpoint not found: {checkpoint_path}")
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     if isinstance(checkpoint, dict):
         state_dict = checkpoint.get("model_state_dict") or checkpoint.get("state_dict") or checkpoint
@@ -771,9 +771,9 @@ def extract_cloud_input_rgb(
     norm_std: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """
-    Usa l'ultimo timestep osservato come proxy spaziale per il masking cloud-aware.
-    Il dataset forecasting non espone frame futuri RGB nel training, quindi la mask è
-    stimata sull'ultimo input Sentinel-2 del sample.
+    Use the last observed time step as spatial proxy for cloud-aware masking.
+    The forecasting dataset does not expose future RGB frames during training, so the mask is
+    estimated on the last Sentinel-2 input of the sample.
     """
     s2_last = sample_x[-1].detach().to(torch.float32)
     if norm_mean is not None and norm_std is not None:
@@ -836,8 +836,8 @@ def compute_masked_ndvi_losses(
     weight_ndvi_mean: float,
 ) -> tuple[torch.Tensor, torch.Tensor, list[float], int]:
     """
-    Applica le loss NDVI solo ai pixel validi. `valid_masks` ha shape (B,H,W) e viene
-    condivisa su tutti i forecast steps del sample.
+    Apply the NDVI losses only to valid pixels. `valid_masks` has shape (B,H,W) and is
+    shared across all forecast steps of the sample.
     """
     pred_valid_values = []
     target_valid_values = []
@@ -885,8 +885,8 @@ def compute_masked_ndvi_losses(
 
 
 def main(config):
-    print("=== INIZIO MAIN ===")
-    print(f"[INFO] Script in esecuzione: {os.path.abspath(__file__)}")
+    print("=== MAIN START ===")
+    print(f"[INFO] Running script: {os.path.abspath(__file__)}")
     try:
         import src.utils as _utils_mod
 
@@ -895,53 +895,53 @@ def main(config):
         try:
             if "out=out" in inspect.getsource(_utils_mod.pad_collate):
                 print(
-                    "[WARNING] pad_collate contiene ancora out=out -> UserWarning PyTorch. "
-                    "Copia sul server anche src/utils.py aggiornato (solo torch.stack(batch, 0))."
+                    "[WARNING] pad_collate still contains out=out -> PyTorch UserWarning. "
+                    "Also copy the updated src/utils.py to the server (torch.stack(batch, 0) only)."
                 )
         except OSError:
             pass
     except Exception as exc:
-        print(f"[WARNING] Impossibile ispezionare src.utils: {exc}")
+        print(f"[WARNING] Unable to inspect src.utils: {exc}")
 
     np.random.seed(config.rdm_seed)
     torch.manual_seed(config.rdm_seed)
     prepare_output(config)
-    print("=== PREPARE OUTPUT FATTO ===")
+    print("=== PREPARE OUTPUT DONE ===")
 
     device = torch.device(config.device)
     print(f"=== DEVICE: {device} ===")
 
-    # Configurazione per training sul fold specificato
+    # Configuration for training on the specified fold
     if config.fold == 1:
         train_folds = [2, 3, 4]
         val_fold = [5]
         test_fold = [1]
-        fold = 0  # Indice per il fold 1
+        fold = 0  # Index for fold 1
     elif config.fold == 2:
         train_folds = [1, 3, 4]
         val_fold = [5]
         test_fold = [2]
-        fold = 1  # Indice per il fold 2
+        fold = 1  # Index for fold 2
     elif config.fold == 3:
         train_folds = [1, 2, 4]
         val_fold = [5]
         test_fold = [3]
-        fold = 2  # Indice per il fold 3
+        fold = 2  # Index for fold 3
     elif config.fold == 4:
         train_folds = [1, 2, 3]
         val_fold = [5]
         test_fold = [4]
-        fold = 3  # Indice per il fold 4
+        fold = 3  # Index for fold 4
     elif config.fold == 5:
         train_folds = [1, 2, 3]
         val_fold = [4]
         test_fold = [5]
-        fold = 4  # Indice per il fold 5
+        fold = 4  # Index for fold 5
     else:
-        raise ValueError(f"Fold {config.fold} non supportato")
+        raise ValueError(f"Fold {config.fold} not supported")
     
-    print(f"Training forecasting con fold={fold}, res_dir={config.res_dir}")
-    print("=== CONFIGURAZIONE FOLD FATTA ===")
+    print(f"Forecasting training with fold={fold}, res_dir={config.res_dir}")
+    print("=== FOLD CONFIGURATION DONE ===")
     
     dt_args = dict(
         folder=config.dataset_folder,
@@ -954,29 +954,29 @@ def main(config):
         ndvi_stress_threshold=config.ndvi_stress_threshold,
         target="forecasting",
     )
-    # Dataset di training con augmentation abilitata
+    # Training dataset with augmentation enabled
     dt_train = PASTIS_Dataset(**dt_args, cache=config.cache, folds=train_folds, 
                               training=True, apply_augmentation=True)
-    print("=== DATASET TRAIN CARICATO (con augmentation) ===")
+    print("=== TRAIN DATASET LOADED (with augmentation) ===")
     
-    # Verifica lunghezza serie temporali
-    print("=== VERIFICA TRAIN DATASET ===")
+    # Check time-series length
+    print("=== TRAIN DATASET CHECK ===")
     valid_train_patches = dt_train.check_temporal_length()
     
-    # Dataset di validazione SENZA augmentation
+    # Validation dataset WITHOUT augmentation
     dt_val = PASTIS_Dataset(**dt_args, folds=val_fold, 
                            training=False, apply_augmentation=False)
-    print("=== DATASET VAL CARICATO (senza augmentation) ===")
+    print("=== VAL DATASET LOADED (without augmentation) ===")
     
-    print("=== VERIFICA VAL DATASET ===")
+    print("=== VAL DATASET CHECK ===")
     valid_val_patches = dt_val.check_temporal_length()
     
-    # Dataset di test SENZA augmentation
+    # Test dataset WITHOUT augmentation
     dt_test = PASTIS_Dataset(**dt_args, folds=test_fold, 
                             training=False, apply_augmentation=False)
-    print("=== DATASET TEST CARICATO (senza augmentation) ===")
+    print("=== TEST DATASET LOADED (without augmentation) ===")
     
-    print("=== VERIFICA TEST DATASET ===")
+    print("=== TEST DATASET CHECK ===")
     valid_test_patches = dt_test.check_temporal_length()
 
     train_loader = data.DataLoader(
@@ -986,14 +986,14 @@ def main(config):
         drop_last=True,
         collate_fn=pad_collate,
     )
-    # Val/test: batch_size al massimo len(dataset) cosi esiste sempre almeno un batch se len>0;
-    # drop_last=False; shuffle=False. num_workers=0 evita edge case su worker che svuotano il loader.
+    # Val/test: batch_size at most len(dataset), so there is always at least one batch if len>0;
+    # drop_last=False; shuffle=False. num_workers=0 avoids edge cases with workers emptying the loader.
     _val_bs = min(int(config.batch_size), max(1, len(dt_val)))
     _test_bs = min(int(config.batch_size), max(1, len(dt_test)))
     if len(dt_val) == 0:
-        raise ValueError("Dataset di validazione vuoto (nessun patch nei fold val): impossibile validare.")
+        raise ValueError("Empty validation dataset (no patch in the val folds): cannot validate.")
     if len(dt_test) == 0:
-        raise ValueError("Dataset di test vuoto (nessun patch nei fold test).")
+        raise ValueError("Empty test dataset (no patch in the test folds).")
     print(
         f"[INFO] DataLoader val: len={len(dt_val)}, batch_size={_val_bs}, "
         f"num_batches={(len(dt_val) + _val_bs - 1) // _val_bs}"
@@ -1020,15 +1020,15 @@ def main(config):
     )
     if len(val_loader) < 1:
         raise RuntimeError(
-            f"val_loader ha len={len(val_loader)} con len(dt_val)={len(dt_val)}: controlla dataset e batch_size."
+            f"val_loader has len={len(val_loader)} with len(dt_val)={len(dt_val)}: check dataset and batch_size."
         )
     if config.mode == "forecasting":
-        # Carica dati e modello per forecasting
+        # Load data and model for forecasting
         model = model_utils.get_model(config, mode="forecasting")
         model = model.to(config.device)
         
-        # Learning rate normale per forecasting
-        optimizer = torch.optim.Adam(model.parameters(), lr=config.lr)  # Usa LR normale
+        # Standard learning rate for forecasting
+        optimizer = torch.optim.Adam(model.parameters(), lr=config.lr)  # Use the standard LR
         
         # Learning rate scheduler
         if hasattr(config, 'lr_scheduler') and config.lr_scheduler == 'step':
@@ -1041,19 +1041,19 @@ def main(config):
         else:
             scheduler = None
         
-        # Gradient clipping meno aggressivo
-        max_grad_norm = 1.0  # Permetti gradienti più grandi
+        # Less aggressive gradient clipping
+        max_grad_norm = 1.0  # Allow larger gradients
         
         # Loss functions
         mse_loss = torch.nn.MSELoss()
         mae_loss = torch.nn.L1Loss()
-        huber_loss = torch.nn.HuberLoss(delta=0.1)  # Huber loss per robustezza
+        huber_loss = torch.nn.HuberLoss(delta=0.1)  # Huber loss for robustness
         use_focal = bool(getattr(config, "use_focal_stress", False))
         focal_gamma = float(getattr(config, "focal_gamma", 2.0))
         stress_label_smoothing = float(getattr(config, "stress_label_smoothing", 0.0))
         focal_on = use_focal and focal_gamma > 0
 
-        # Tipo di loss NDVI (default: mse)
+        # NDVI loss type (default: mse)
         ndvi_loss_type = getattr(config, 'ndvi_loss_type', 'mse')
         print(f"[INFO] NDVI loss type: {ndvi_loss_type}")
 
@@ -1065,7 +1065,7 @@ def main(config):
         if ndvi_only_loss:
             print(
                 "[INFO] NDVI-only training: loss = weight_ndvi_map * L(map) + weight_ndvi_mean * L(mean). "
-                "Stress disattivato in loss e validazione."
+                "Stress disabled in loss and validation."
             )
             print(f"[INFO] Loss (NDVI only) — map: {weight_ndvi_map}, mean: {weight_ndvi_mean}")
         else:
@@ -1081,7 +1081,7 @@ def main(config):
                 f"label_smoothing={stress_label_smoothing}"
             )
 
-        # Pesi classe stress (auto) stimati sul train set
+        # Stress class weights (auto), estimated on the training set
         stress_global_class_weight = None
         stress_map_class_weight = None
         if not ndvi_only_loss:
@@ -1103,7 +1103,7 @@ def main(config):
         cloud_train_std = None
         if bool(getattr(config, "use_cloud_mask_train", False)):
             if not getattr(config, "cloud_detector_weights", ""):
-                raise ValueError("--use_cloud_mask_train richiede anche --cloud_detector_weights")
+                raise ValueError("--use_cloud_mask_train also requires --cloud_detector_weights")
             cloud_train_model = load_cloud_detector(config.cloud_detector_weights, device)
             sat_name = dt_train.sats[0] if len(dt_train.sats) > 0 else None
             if sat_name is not None and isinstance(dt_train.norm, dict) and sat_name in dt_train.norm:
@@ -1120,18 +1120,18 @@ def main(config):
         best_so_far_path = os.path.join(fold_dir, "model_best_so_far.pth.tar")
         best_so_far_meta_path = os.path.join(fold_dir, "best_so_far_status.json")
         start_epoch = 0
-        # In resume, il confronto "best di questo run" deve ripartire da +inf.
-        # Non usiamo best_val_loss storica del checkpoint come soglia.
+        # On resume, the "best of this run" comparison must restart from +inf.
+        # The historical best_val_loss stored in the checkpoint is not used as threshold.
         resume_val_threshold = None
 
         if getattr(config, "resume_path", ""):
             ckpt_path = config.resume_path
             if not os.path.exists(ckpt_path):
-                raise FileNotFoundError(f"Checkpoint di resume non trovato: {ckpt_path}")
-            print(f"[RESUME] Caricamento checkpoint da: {ckpt_path}")
+                raise FileNotFoundError(f"Resume checkpoint not found: {ckpt_path}")
+            print(f"[RESUME] Loading checkpoint from: {ckpt_path}")
             checkpoint = torch.load(ckpt_path, map_location=config.device, weights_only=False)
             if "state_dict" not in checkpoint:
-                raise KeyError("Checkpoint senza chiave 'state_dict': impossibile fare resume.")
+                raise KeyError("Checkpoint without 'state_dict' key: cannot resume.")
             ckpt_state = checkpoint["state_dict"]
             model_state = model.state_dict()
             filtered_state = {}
@@ -1149,40 +1149,40 @@ def main(config):
 
             model.load_state_dict(filtered_state, strict=False)
             print(
-                f"[RESUME] Pesi caricati: {len(filtered_state)}/{len(ckpt_state)} "
-                "(chiavi compatibili per nome+shape)."
+                f"[RESUME] Weights loaded: {len(filtered_state)}/{len(ckpt_state)} "
+                "(keys matching by name+shape)."
             )
             if skipped_mismatch:
-                print("[RESUME] Layer saltati per shape incompatibile:")
+                print("[RESUME] Layers skipped because of incompatible shape:")
                 for name, old_shape, new_shape in skipped_mismatch[:20]:
                     print(f"  - {name}: ckpt={old_shape} -> model={new_shape}")
                 if len(skipped_mismatch) > 20:
-                    print(f"  ... altri {len(skipped_mismatch) - 20} layer incompatibili")
+                    print(f"  ... other {len(skipped_mismatch) - 20} incompatible layers")
             if skipped_missing:
-                print(f"[RESUME] Chiavi non presenti nel modello corrente: {len(skipped_missing)}")
+                print(f"[RESUME] Keys not present in the current model: {len(skipped_missing)}")
             if "optimizer" in checkpoint:
                 try:
                     optimizer.load_state_dict(checkpoint["optimizer"])
                 except Exception as exc:
-                    print(f"[WARNING] Impossibile caricare optimizer state, continuo solo con i pesi modello: {exc}")
+                    print(f"[WARNING] Unable to load optimizer state, continuing with model weights only: {exc}")
             start_epoch = int(checkpoint.get("epoch", 0))
             best_val_loss = float("inf")
             best_val_epoch = -1
             resume_val_threshold = None
             print(
-                f"[RESUME] Checkpoint epoca {start_epoch} caricato. "
-                "Best su validation resettato: confronto solo sulle epoche di questo run."
+                f"[RESUME] Checkpoint epoch {start_epoch} loaded. "
+                "Validation best reset: comparison only over the epochs of this run."
             )
 
-        # In resume, --epochs indica quante epoche AGGIUNTIVE eseguire.
+        # On resume, --epochs is the number of ADDITIONAL epochs to run.
         total_epochs = start_epoch + config.epochs
         if start_epoch > 0:
-            print(f"[RESUME] Riparto da epoca {start_epoch + 1} fino a {total_epochs} (+{config.epochs} epoche)")
+            print(f"[RESUME] Restarting from epoch {start_epoch + 1} up to {total_epochs} (+{config.epochs} epochs)")
         else:
-            print(f"[TRAIN] Training da zero fino a {total_epochs} epoche")
+            print(f"[TRAIN] Training from scratch up to {total_epochs} epochs")
         print(
-            f"[INFO] Regole validazione: val_every={getattr(config, 'val_every', '?')}, "
-            f"val_after={getattr(config, 'val_after', '?')} (serve (epoca+1)>val_after e (epoca+1)%val_every==0)"
+            f"[INFO] Validation rules: val_every={getattr(config, 'val_every', '?')}, "
+            f"val_after={getattr(config, 'val_after', '?')} (requires (epoch+1)>val_after and (epoch+1)%val_every==0)"
         )
 
         trainlog = {}
@@ -1209,7 +1209,7 @@ def main(config):
                 
                 ndvi_map_pred, ndvi_mean_pred, stress_global_pred, stress_map_pred = model(x, batch_positions=dates, forecast=True)
 
-                # Upsample se necessario per NDVI map
+                # Upsample the NDVI map if needed
                 if ndvi_map_pred.shape[-2:] != ndvi_target.shape[-2:]:
                     ndvi_map_pred = ndvi_map_pred.view(-1, *ndvi_map_pred.shape[-2:])
                     ndvi_map_pred = F.interpolate(
@@ -1220,8 +1220,8 @@ def main(config):
                     ).squeeze(1)
                     ndvi_map_pred = ndvi_map_pred.view_as(ndvi_target)
                 
-                # Upsample stress map ternaria se necessario.
-                # Shape attesa: (B, S, H, W, C) con C=3
+                # Upsample the ternary stress map if needed.
+                # Expected shape: (B, S, H, W, C) with C=3
                 if stress_map_pred.shape[2:4] != ndvi_target.shape[-2:]:
                     B, S, H, W, C = stress_map_pred.shape
                     stress_map_pred = stress_map_pred.permute(0, 1, 4, 2, 3).contiguous()  # (B,S,C,H,W)
@@ -1235,7 +1235,7 @@ def main(config):
                     H2, W2 = ndvi_target.shape[-2:]
                     stress_map_pred = stress_map_pred.view(B, S, C, H2, W2).permute(0, 1, 3, 4, 2).contiguous()
 
-                # Calcolo delle loss NDVI con tipo selezionato
+                # NDVI losses computed with the selected type
                 if cloud_train_model is not None:
                     with torch.no_grad():
                         valid_masks = []
@@ -1265,14 +1265,14 @@ def main(config):
                             f"kept_samples={kept_samples}/{len(valid_ratios)}"
                         )
                 else:
-                    # Loss NDVI map principale
+                    # Main NDVI map loss
                     if ndvi_loss_type == "mse":
                         loss_ndvi_map = weight_ndvi_map * mse_loss(ndvi_map_pred, ndvi_target)
                     elif ndvi_loss_type == "mse_mae":
-                        # Combinazione 70% MSE + 30% MAE per robustezza
+                        # 70% MSE + 30% MAE combination for robustness
                         loss_ndvi_map = weight_ndvi_map * (0.7 * mse_loss(ndvi_map_pred, ndvi_target) + 0.3 * mae_loss(ndvi_map_pred, ndvi_target))
                     elif ndvi_loss_type == "mae":
-                        # Solo MAE (L1)
+                        # MAE (L1) only
                         loss_ndvi_map = weight_ndvi_map * mae_loss(ndvi_map_pred, ndvi_target)
                     elif ndvi_loss_type == "huber":
                         loss_ndvi_map = weight_ndvi_map * huber_loss(ndvi_map_pred, ndvi_target)
@@ -1300,7 +1300,7 @@ def main(config):
                     stress_map_target[(ndvi_target >= 0.1) & (ndvi_target < 0.4)] = 1
                     stress_map_target[ndvi_target < 0.1] = 2
 
-                    # Stress ternario: logits -> CE (pesi classe + opzionale focal)
+                    # Ternary stress: logits -> CE (class weights + optional focal)
                     stress_global_logits = stress_global_pred.contiguous()
                     stress_map_logits = stress_map_pred.contiguous()
 
@@ -1338,12 +1338,12 @@ def main(config):
                 optimizer.zero_grad()
                 loss.backward()
                 
-                # Aggiungi gradient clipping
+                # Add gradient clipping
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
                 
                 optimizer.step()
                 
-                # Accumula statistiche
+                # Accumulate statistics
                 total_loss += loss.item()
                 total_ndvi_map_loss += loss_ndvi_map.item()
                 total_ndvi_mean_loss += loss_ndvi_mean.item()
@@ -1351,7 +1351,7 @@ def main(config):
                 total_stress_map_loss += loss_stress_map.item()
                 num_batches += 1
                 
-                # Debug ogni 10 batch
+                # Debug every 10 batches
                 if batch_idx % 10 == 0:
                     if ndvi_only_loss:
                         print(
@@ -1366,7 +1366,7 @@ def main(config):
                               f"Stress_global={loss_stress_global.item():.4f}, "
                               f"Stress_map={loss_stress_map.item():.4f}")
                     
-                    # Verifica che i gradienti non siano zero
+                    # Check that gradients are not zero
                     total_grad_norm = 0
                     for param in model.parameters():
                         if param.grad is not None:
@@ -1374,11 +1374,11 @@ def main(config):
                     total_grad_norm = total_grad_norm ** 0.5
                     print(f"  Gradient norm: {total_grad_norm:.6f}")
             
-            # Step del learning rate scheduler
+            # Learning-rate scheduler step
             if scheduler is not None:
                 scheduler.step()
             
-            # Calcola medie
+            # Compute averages
             avg_loss = total_loss / num_batches
             avg_ndvi_map_loss = total_ndvi_map_loss / num_batches
             avg_ndvi_mean_loss = total_ndvi_mean_loss / num_batches
@@ -1446,7 +1446,7 @@ def main(config):
                 )
 
             # ===============================
-            # Validation (forecasting) opzioniale
+            # Optional validation (forecasting)
             # ===============================
             do_val = True
             if hasattr(config, "val_every"):
@@ -1576,7 +1576,7 @@ def main(config):
                             val_batches += 1
                     except Exception as exc:
                         val_err = exc
-                        print(f"[ERROR] Validazione epoca {epoch + 1} fallita (prima o durante i batch): {exc}")
+                        print(f"[ERROR] Validation epoch {epoch + 1} fallita (prima o durante i batch): {exc}")
                         traceback.print_exc()
                 if val_err is not None:
                     pass
@@ -1618,13 +1618,13 @@ def main(config):
                         )
                     _thr = best_val_loss
                     print(
-                        f"[VAL] Epoca {epoch + 1}: val_loss={current_val_loss:.6f} "
-                        f"(migliore da battere in questo run: {_thr:.6f})"
+                        f"[VAL] Epoch {epoch + 1}: val_loss={current_val_loss:.6f} "
+                        f"(best to beat in this run: {_thr:.6f})"
                     )
 
-                    # Salva miglior modello in base alla validation loss
+                    # Save the best model according to the validation loss
                     if current_val_loss < best_val_loss:
-                        # Rimuovi il precedente best con epoca nel nome per non accumulare file
+                        # Remove the previous best (epoch in the file name) to avoid piling up files
                         if best_model_path and os.path.exists(best_model_path):
                             try:
                                 os.remove(best_model_path)
@@ -1644,7 +1644,7 @@ def main(config):
                             },
                             best_model_path,
                         )
-                        # Copia stabile (ultimo best) senza epoca nel nome
+                        # Stable copy (latest best) without the epoch in the file name
                         torch.save(
                             {
                                 "epoch": best_val_epoch,
@@ -1655,17 +1655,17 @@ def main(config):
                             os.path.join(fold_dir, "model_best_val_loss.pth.tar"),
                         )
                         print(
-                            f"[BEST] Nuovo best val_loss={best_val_loss:.6f} "
-                            f"all'epoca {best_val_epoch} -> {best_model_path}"
+                            f"[BEST] New best val_loss={best_val_loss:.6f} "
+                            f"at epoch {best_val_epoch} -> {best_model_path}"
                         )
                 else:
                     print(
-                        f"[WARNING] Epoca {epoch + 1}: validazione con 0 batch completati "
+                        f"[WARNING] Epoch {epoch + 1}: validation with 0 completed batches "
                         f"(len(dt_val)={len(dt_val)}, val_batch_size={_val_bs}, len(val_loader)={len(val_loader)}). "
-                        "Nessun aggiornamento best_val_loss."
+                        "No best_val_loss update."
                     )
 
-            # Salva ogni N epoche (configurabile)
+            # Save every N epochs (configurable)
             _save_every = max(1, int(getattr(config, "save_every_n_epochs", 5)))
             if (epoch + 1) % _save_every == 0 or (epoch + 1) == total_epochs:
                 torch.save(
@@ -1678,10 +1678,10 @@ def main(config):
                 )
                 with open(os.path.join(fold_dir, f"trainlog_epoch_{epoch+1}.json"), "w") as outfile:
                     json.dump(trainlog, outfile, indent=4)
-                print(f"✅ Modello salvato all'epoca {epoch+1} in {fold_dir}")
+                print(f"✅ Model saved at epoch {epoch+1} in {fold_dir}")
 
-            # Salva SEMPRE ad ogni epoca il "migliore finora" SOLO se definito da val_loss totale minima.
-            # Niente fallback al modello corrente: il best deve essere realmente basato sulla validazione.
+            # At EVERY epoch, save the "best so far" model, defined ONLY by the minimum total val_loss.
+            # No fallback to the current model: the best must truly be based on validation.
             best_payload = None
             if best_val_epoch > 0 and os.path.isfile(os.path.join(fold_dir, "model_best_val_loss.pth.tar")):
                 try:
@@ -1691,7 +1691,7 @@ def main(config):
                         weights_only=False,
                     )
                 except Exception as exc:
-                    print(f"[WARNING] Impossibile leggere model_best_val_loss.pth.tar, skip best-so-far: {exc}")
+                    print(f"[WARNING] Unable to read model_best_val_loss.pth.tar, skipping best-so-far: {exc}")
 
             if best_payload is not None:
                 best_payload["saved_at_epoch"] = epoch + 1
@@ -1713,20 +1713,20 @@ def main(config):
                         indent=4,
                     )
                 print(
-                    f"[BEST-SO-FAR] Aggiornato all'epoca {epoch + 1}: "
+                    f"[BEST-SO-FAR] Updated at epoch {epoch + 1}: "
                     f"latest={best_so_far_path} | numbered={best_so_far_numbered_path}"
                 )
             else:
                 print(
-                    f"[BEST-SO-FAR] Epoca {epoch + 1}: nessun best validazione disponibile, "
-                    "salvataggio best-so-far non aggiornato."
+                    f"[BEST-SO-FAR] Epoch {epoch + 1}: no validation best available, "
+                    "best-so-far not updated."
                 )
 
-        # Salva modello finale
+        # Save the final model
         fold_dir = os.path.join(config.res_dir, f"Fold_{fold+1}")
         os.makedirs(fold_dir, exist_ok=True)
         
-        # Salva con timestamp per evitare sovrascrittura
+        # Save with a timestamp to avoid overwriting
         import datetime
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         final_model_path = os.path.join(fold_dir, f"model_final_{timestamp}.pth.tar")
@@ -1740,7 +1740,7 @@ def main(config):
             final_model_path,
         )
         
-        # Salva anche una copia senza timestamp per compatibilità
+        # Also save a copy without timestamp for compatibility
         torch.save(
             {
                 "epoch": total_epochs,
@@ -1754,18 +1754,18 @@ def main(config):
             json.dump(trainlog, outfile, indent=4)
         with open(os.path.join(fold_dir, "trainlog.json"), "w") as outfile:
             json.dump(trainlog, outfile, indent=4)
-        print(f"✅ Modello finale salvato in {fold_dir}")
-        print(f"✅ Copia con timestamp: {final_model_path}")
+        print(f"✅ Final model saved to {fold_dir}")
+        print(f"✅ Timestamped copy: {final_model_path}")
         if best_model_path and os.path.isfile(best_model_path):
             print(
-                f"✅ Miglior modello su validation loss in questo run: epoca {best_val_epoch} "
+                f"✅ Best model on validation loss in this run: epoch {best_val_epoch} "
                 f"(val_loss={best_val_loss:.6f})"
             )
             print(f"✅ Path best model: {best_model_path}")
         else:
             print(
-                "[WARNING] Nessun best model su validation loss salvato in questo run "
-                "(validazione non eseguita, fallita, o zero batch validi: vedi [ERROR]/[WARNING] sopra)."
+                "[WARNING] No best model on validation loss saved in this run "
+                "(validation not run, failed, or zero valid batches: see [ERROR]/[WARNING] above)."
             )
         exit()
 
@@ -1790,7 +1790,7 @@ def main(config):
     print(config)
     quit()
     if hasattr(config, 'lr_scheduler') and config.lr_scheduler == 'step':
-        scheduler = torch.optim.lr_scheduler.StepLR(optimizer,#intervenire qui correggendo i valori 
+        scheduler = torch.optim.lr_scheduler.StepLR(optimizer,# adjust the values here if needed 
                                                    step_size=getattr(config, 'lr_step_size', 50), 
                                                    gamma=getattr(config, 'lr_gamma', 0.5))
         print(f"*****Using StepLR scheduler with step_size={getattr(config, 'lr_step_size', 15)} and gamma={getattr(config, 'lr_gamma', 0.3)}")
@@ -1888,7 +1888,7 @@ def main(config):
     )
     save_results(fold + 1, test_metrics, tables, config)
 
-    # Plot opzionale della curva di validation loss dal trainlog.json del fold corrente
+    # Optional plot of the validation-loss curve from the current fold's trainlog.json
     if getattr(config, "plot_val_loss", False):
         fold_dir = os.path.join(config.res_dir, f"Fold_{fold + 1}")
         plot_validation_loss(fold_dir, title_suffix=f"Fold {fold + 1}")

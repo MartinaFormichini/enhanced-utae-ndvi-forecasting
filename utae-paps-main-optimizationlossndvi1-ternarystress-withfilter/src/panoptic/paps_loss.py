@@ -200,7 +200,7 @@ class CenterLoss(nn.Module):
 
 class NDVILoss(nn.Module):
     def __init__(self, alpha=0.7, beta=0.3):
-        # Combina MSE (70%) + MAE (30%) per robustezza
+        # Combine MSE (70%) + MAE (30%) for robustness
         super(NDVILoss, self).__init__()
         self.alpha = alpha
         self.beta = beta

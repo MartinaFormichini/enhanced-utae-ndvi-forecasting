@@ -147,23 +147,23 @@ def get_model(config, mode="semantic"):
         import torch.nn.functional as F
 
         class MinimalSpatialAttention(nn.Module):
-            """Minimal Spatial Attention (MSA): attention spaziale ottimizzata per memoria CUDA"""
+            """Minimal Spatial Attention (MSA): spatial attention optimised for CUDA memory"""
             def __init__(self, in_channels, n_heads=4, d_model=64, downsample_factor=4):
                 super(MinimalSpatialAttention, self).__init__()
                 self.n_heads = n_heads
                 self.d_model = d_model
                 self.downsample_factor = downsample_factor
                 
-                # Downsampling per ridurre memoria
+                # Downsampling to reduce memory
                 self.downsample = nn.AdaptiveAvgPool2d(
                     (128 // downsample_factor, 128 // downsample_factor)
                 )
                 self.upsample = nn.Upsample(size=(128, 128), mode='bilinear', align_corners=False)
                 
-                # Proiezione lineare ridotta
+                # Reduced linear projection
                 self.qkv_proj = nn.Linear(in_channels, d_model * 3)
                 
-                # Multi-head attention con dimensioni ridotte
+                # Multi-head attention with reduced dimensions
                 self.multihead_attn = nn.MultiheadAttention(
                     embed_dim=d_model,
                     num_heads=n_heads,
@@ -171,7 +171,7 @@ def get_model(config, mode="semantic"):
                     batch_first=True
                 )
                 
-                # Proiezione di uscita
+                # Output projection
                 self.out_proj = nn.Linear(d_model, in_channels)
                 self.layer_norm = nn.LayerNorm(in_channels)
                 
@@ -179,24 +179,24 @@ def get_model(config, mode="semantic"):
                 # x: (B, C, H, W)
                 B, C, H, W = x.shape
                 
-                # Downsample per ridurre memoria: 128x128 -> 32x32
+                # Downsample to reduce memory: 128x128 -> 32x32
                 x_down = self.downsample(x)  # (B, C, H//4, W//4)
                 _, _, H_down, W_down = x_down.shape
                 
                 # Flatten spatial dimensions: (B, C, H_down*W_down) -> (B, H_down*W_down, C)
                 x_flat = x_down.view(B, C, H_down*W_down).transpose(1, 2)  # (B, H_down*W_down, C)
                 
-                # Proiezione QKV
+                # QKV projection
                 qkv = self.qkv_proj(x_flat)  # (B, H_down*W_down, 3*d_model)
-                q, k, v = qkv.chunk(3, dim=-1)  # Ognuno (B, H_down*W_down, d_model)
+                q, k, v = qkv.chunk(3, dim=-1)  # Each (B, H_down*W_down, d_model)
                 
-                # Multi-head attention (ora su 32x32=1024 invece di 128x128=16384)
+                # Multi-head attention (now on 32x32=1024 instead of 128x128=16384)
                 attn_output, _ = self.multihead_attn(q, k, v)  # (B, H_down*W_down, d_model)
                 
-                # Proiezione finale
+                # Final projection
                 output = self.out_proj(attn_output)  # (B, H_down*W_down, C)
                 
-                # Residual connection e layer norm
+                # Residual connection and layer norm
                 output = self.layer_norm(output + x_flat)
                 
                 # Reshape back: (B, H_down*W_down, C) -> (B, C, H_down, W_down)
@@ -209,47 +209,47 @@ def get_model(config, mode="semantic"):
                 return output + x
 
         class AdaptiveOutputConstraint(nn.Module):
-            """Modulo per limitare RMSE/MAE mantenendo R² e correlazione"""
+            """Module to limit RMSE/MAE while preserving R² and correlation"""
             def __init__(self, target_rmse=0.12, target_mae=0.10):
                 super(AdaptiveOutputConstraint, self).__init__()
                 self.target_rmse = target_rmse
                 self.target_mae = target_mae
                 
-                # Parametri learnable per scaling adattivo
-                self.scale_factor = nn.Parameter(torch.tensor(0.3))  # Riduci varianza
-                self.bias_correction = nn.Parameter(torch.tensor(0.0))  # Mantieni mean
+                # Learnable parameters for adaptive scaling
+                self.scale_factor = nn.Parameter(torch.tensor(0.3))  # Reduce variance
+                self.bias_correction = nn.Parameter(torch.tensor(0.0))  # Keep the mean
                 
             def forward(self, predictions, targets=None):
-                # Durante training, usa target per calcolare scaling ottimale
+                # During training, use the target to compute the optimal scaling
                 if self.training and targets is not None:
-                    # Calcola scaling che preserva correlazione ma riduce errori
+                    # Compute a scaling that preserves correlation but reduces errors
                     pred_std = predictions.std()
                     target_std = targets.std()
                     
-                    # Scala per ridurre gli errori mantenendo correlazione
+                    # Scale to reduce errors while keeping correlation
                     optimal_scale = torch.clamp(self.scale_factor, 0.1, 0.8)
                     
-                    # Applica scaling adattivo
+                    # Apply adaptive scaling
                     pred_centered = predictions - predictions.mean()
                     scaled_pred = pred_centered * optimal_scale + targets.mean() + self.bias_correction
                     
                     return scaled_pred
                 else:
-                    # Durante inference, applica scaling fisso conservativo
+                    # During inference, apply a fixed conservative scaling
                     pred_centered = predictions - predictions.mean()
-                    conservative_scale = 0.25  # Scaling aggressivo per RMSE/MAE bassi
+                    conservative_scale = 0.25  # Aggressive scaling for low RMSE/MAE
                     return pred_centered * conservative_scale
 
         class ConstrainedForecastingHead(nn.Module):
-            """Forecasting head con constraint per RMSE/MAE target"""
+            """Forecasting head with constraints for target RMSE/MAE"""
             def __init__(self, in_channels, forecast_steps, ndvi_stress_threshold=0.4):
                 super(ConstrainedForecastingHead, self).__init__()
                 
                 # Minimal Spatial Attention (MSA) (mantieni identico)
-                # (attributo chiamato ancora temporal_attention per compatibilità con i checkpoint salvati)
+                # (attribute still named temporal_attention for compatibility with saved checkpoints)
                 self.temporal_attention = MinimalSpatialAttention(in_channels, n_heads=4, d_model=64, downsample_factor=4)
                 
-                # NDVI Map Branch (mantieni architettura)
+                # NDVI map branch (keep the architecture)
                 self.ndvi_map_raw = nn.Sequential(
                     nn.Conv2d(in_channels, 64, 3, padding=1),
                     nn.BatchNorm2d(64),
@@ -258,13 +258,13 @@ def get_model(config, mode="semantic"):
                     nn.BatchNorm2d(32),
                     nn.ReLU(),
                     nn.Conv2d(32, forecast_steps, 1),
-                    nn.Tanh()  # Output raw tra -1 e 1
+                    nn.Tanh()  # Raw output between -1 and 1
                 )
                 
-                # CONSTRAINT: Modulo per limitare errori NDVI map
+                # CONSTRAINT: module to limit NDVI map errors
                 self.ndvi_map_constraint = AdaptiveOutputConstraint(target_rmse=0.12, target_mae=0.10)
                 
-                # NDVI Mean Branch (constraint simile)
+                # NDVI mean branch (similar constraint)
                 self.ndvi_mean_raw = nn.Sequential(
                     nn.AdaptiveAvgPool2d(1),
                     nn.Flatten(),
@@ -273,13 +273,13 @@ def get_model(config, mode="semantic"):
                     nn.Linear(64, 32),
                     nn.ReLU(),
                     nn.Linear(32, forecast_steps),
-                    nn.Tanh()  # Output raw tra -1 e 1
+                    nn.Tanh()  # Raw output between -1 and 1
                 )
                 
-                # CONSTRAINT: Modulo per limitare errori NDVI mean
+                # CONSTRAINT: module to limit NDVI mean errors
                 self.ndvi_mean_constraint = AdaptiveOutputConstraint(target_rmse=0.10, target_mae=0.08)
                 
-                # Stress Global Branch (MANTIENI IDENTICO - non toccare)
+                # Stress global branch (KEEP IDENTICAL - do not modify)
                 self.stress_global = nn.Sequential(
                     nn.AdaptiveAvgPool2d(1),
                     nn.Flatten(),
@@ -288,7 +288,7 @@ def get_model(config, mode="semantic"):
                     nn.Linear(32, 16),
                     nn.ReLU(),
                     nn.Linear(16, forecast_steps),
-                    nn.Sigmoid()  # Output tra 0 e 1 per probabilità stress
+                    nn.Sigmoid()  # Output between 0 and 1 for stress probability
                 )
                 
                 self.ndvi_stress_threshold = ndvi_stress_threshold
@@ -297,30 +297,30 @@ def get_model(config, mode="semantic"):
                 # Apply Minimal Spatial Attention (MSA)
                 x_attended = self.temporal_attention(x)
                 
-                # NDVI Map con constraint
+                # NDVI map with constraint
                 ndvi_map_raw = self.ndvi_map_raw(x_attended)  # Raw prediction
                 ndvi_map = self.ndvi_map_constraint(ndvi_map_raw, ndvi_target)  # Constrained
                 
-                # NDVI Mean con constraint  
+                # NDVI mean with constraint  
                 ndvi_mean_raw = self.ndvi_mean_raw(x_attended)  # Raw prediction
                 ndvi_mean = self.ndvi_mean_constraint(ndvi_mean_raw, ndvi_mean_target)  # Constrained
                 ndvi_mean = ndvi_mean.unsqueeze(-1)  # (B, forecast_steps, 1)
                 
-                # Stress (MANTIENI IDENTICO)
+                # Stress (KEEP IDENTICAL)
                 stress_global = self.stress_global(x_attended)  # (B, forecast_steps)
                 stress_global = stress_global.unsqueeze(-1)  # (B, forecast_steps, 1)
                 
-                # Stress map basato su NDVI map constrainted
+                # Stress map based on the constrained NDVI map
                 stress_map = torch.sigmoid((self.ndvi_stress_threshold - ndvi_map) * 5.0)
                 
                 return ndvi_map, ndvi_mean, stress_global, stress_map
 
-        # Backbone identico
+        # Identical backbone
         backbone = UTAE(
             input_dim=10,
             encoder_widths=config.encoder_widths,
             decoder_widths=config.decoder_widths,
-            out_conv=[32, 32],  # IDENTICO
+            out_conv=[32, 32],  # IDENTICAL
             str_conv_k=config.str_conv_k,
             str_conv_s=config.str_conv_s,
             str_conv_p=config.str_conv_p,
@@ -335,7 +335,7 @@ def get_model(config, mode="semantic"):
             padding_mode=config.padding_mode,
         )
         
-        # Head con constraints
+        # Head with constraints
         head = ConstrainedForecastingHead(32, config.forecast_steps, config.ndvi_stress_threshold)
         
         class FullModel(nn.Module):
@@ -347,7 +347,7 @@ def get_model(config, mode="semantic"):
             def forward(self, x, batch_positions=None, forecast=False, ndvi_target=None, ndvi_mean_target=None):
                 features = self.backbone(x, batch_positions=batch_positions)
                 
-                # Durante training, passa i target per constraint adattivo
+                # During training, pass the targets for the adaptive constraint
                 if self.training:
                     return self.head(features, ndvi_target, ndvi_mean_target)
                 else:
