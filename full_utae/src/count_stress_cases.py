@@ -57,7 +57,7 @@ def count_stress_cases(dataset_folder, fold=1, input_steps=4, forecast_steps=2, 
             stress_samples += stress_binary.sum().item()
             total_samples += stress_target.numel()
             
-            # Analisi NDVI
+            # NDVI analysis
             ndvi_mean = ndvi_target.mean()
             all_ndvi_means.append(ndvi_mean.item())
             

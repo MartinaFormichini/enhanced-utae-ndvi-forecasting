@@ -190,7 +190,7 @@ class PASTIS_Dataset(tdata.Dataset):
         For georeferenced satellite data, we avoid rotations and vertical flips.
         We keep only transformations that preserve geographic consistency.
         """
-        # x: (T, C, H, W) o (T, H, W)
+        # x: (T, C, H, W) or (T, H, W)
         if not self.apply_augmentation:
             return x
         

@@ -188,7 +188,7 @@ def get_model(config, mode="semantic"):
                 
                 # QKV projection
                 qkv = self.qkv_proj(x_flat)  # (B, H_down*W_down, 3*d_model)
-                q, k, v = qkv.chunk(3, dim=-1)  # Ognuno (B, H_down*W_down, d_model)
+                q, k, v = qkv.chunk(3, dim=-1)  # Each (B, H_down*W_down, d_model)
                 
                 # Multi-head attention (now on 32x32=1024 instead of 128x128=16384)
                 attn_output, _ = self.multihead_attn(q, k, v)  # (B, H_down*W_down, d_model)
@@ -196,7 +196,7 @@ def get_model(config, mode="semantic"):
                 # Final projection
                 output = self.out_proj(attn_output)  # (B, H_down*W_down, C)
                 
-                # Residual connection e layer norm
+                # Residual connection and layer norm
                 output = self.layer_norm(output + x_flat)
                 
                 # Reshape back: (B, H_down*W_down, C) -> (B, C, H_down, W_down)
@@ -264,7 +264,7 @@ def get_model(config, mode="semantic"):
                 # CONSTRAINT: module to limit NDVI map errors
                 self.ndvi_map_constraint = AdaptiveOutputConstraint(target_rmse=0.12, target_mae=0.10)
                 
-                # NDVI Mean Branch (constraint simile)
+                # NDVI mean branch (similar constraint)
                 self.ndvi_mean_raw = nn.Sequential(
                     nn.AdaptiveAvgPool2d(1),
                     nn.Flatten(),

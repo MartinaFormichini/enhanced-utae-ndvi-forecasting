@@ -1,0 +1,50 @@
+[INFO] Log completo: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/train_output.log
+[INFO] Timestamp start: 2026-05-13T20:20:05
+[INFO] Output directory: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1
+[INFO] Device: cuda
+[INFO] Train folds: ['pastis-rgb-fold2', 'pastis-rgb-fold3', 'pastis-rgb-fold4']
+[INFO] Val folds: ['pastis-rgb-fold5']
+[INFO] Test folds: ['pastis-rgb-fold1']
+[INFO] Train samples: 898 | Val samples: 300 | Test samples: 297
+[INFO] Num classes: 2
+[INFO] Classi usate: ['Clear', 'Cloudy']
+Epoch 001/30 | train_loss=0.4848 | val_loss=7.7813 | val_acc=0.2786 | val_mIoU=0.1405 | lr=5.00e-04
+[BEST] Nuovo best (val_loss=7.7813) salvato in: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/model.pth.tar
+Epoch 002/30 | train_loss=0.3165 | val_loss=0.2938 | val_acc=0.9110 | val_mIoU=0.8093 | lr=5.00e-04
+[BEST] Nuovo best (val_loss=0.2938) salvato in: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/model.pth.tar
+Epoch 003/30 | train_loss=0.2597 | val_loss=0.3771 | val_acc=0.8719 | val_mIoU=0.7546 | lr=5.00e-04
+Epoch 004/30 | train_loss=0.2313 | val_loss=0.3848 | val_acc=0.8954 | val_mIoU=0.7947 | lr=5.00e-04
+Epoch 005/30 | train_loss=0.2088 | val_loss=0.2345 | val_acc=0.9081 | val_mIoU=0.7970 | lr=5.00e-04
+[CKPT] Salvato checkpoint epoca 5: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/checkpoint_epoch_005.pt
+[BEST] Nuovo best (val_loss=0.2345) salvato in: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/model.pth.tar
+Epoch 006/30 | train_loss=0.2130 | val_loss=0.1549 | val_acc=0.9374 | val_mIoU=0.8696 | lr=5.00e-04
+[BEST] Nuovo best (val_loss=0.1549) salvato in: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/model.pth.tar
+Epoch 007/30 | train_loss=0.1814 | val_loss=0.2593 | val_acc=0.9203 | val_mIoU=0.8324 | lr=5.00e-04
+Epoch 008/30 | train_loss=0.1771 | val_loss=0.1230 | val_acc=0.9599 | val_mIoU=0.9125 | lr=5.00e-04
+[BEST] Nuovo best (val_loss=0.1230) salvato in: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/model.pth.tar
+Epoch 009/30 | train_loss=0.1518 | val_loss=0.4039 | val_acc=0.8475 | val_mIoU=0.7193 | lr=5.00e-04
+Epoch 010/30 | train_loss=0.1496 | val_loss=0.1371 | val_acc=0.9486 | val_mIoU=0.8899 | lr=5.00e-04
+[CKPT] Salvato checkpoint epoca 10: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/checkpoint_epoch_010.pt
+Epoch 011/30 | train_loss=0.1298 | val_loss=0.1370 | val_acc=0.9527 | val_mIoU=0.8930 | lr=5.00e-04
+Epoch 012/30 | train_loss=0.1293 | val_loss=0.1401 | val_acc=0.9507 | val_mIoU=0.8879 | lr=5.00e-04
+Epoch 013/30 | train_loss=0.1334 | val_loss=0.1008 | val_acc=0.9617 | val_mIoU=0.9165 | lr=5.00e-04
+[BEST] Nuovo best (val_loss=0.1008) salvato in: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/model.pth.tar
+Epoch 014/30 | train_loss=0.1237 | val_loss=0.1191 | val_acc=0.9543 | val_mIoU=0.9000 | lr=5.00e-04
+Epoch 015/30 | train_loss=0.1184 | val_loss=0.2239 | val_acc=0.9153 | val_mIoU=0.8237 | lr=5.00e-04
+[CKPT] Salvato checkpoint epoca 15: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/checkpoint_epoch_015.pt
+Epoch 016/30 | train_loss=0.1319 | val_loss=0.1118 | val_acc=0.9525 | val_mIoU=0.8923 | lr=5.00e-04
+Epoch 017/30 | train_loss=0.1229 | val_loss=0.1881 | val_acc=0.9475 | val_mIoU=0.8881 | lr=5.00e-04
+Epoch 018/30 | train_loss=0.1293 | val_loss=0.1479 | val_acc=0.9484 | val_mIoU=0.8821 | lr=5.00e-04
+Epoch 019/30 | train_loss=0.1201 | val_loss=0.2307 | val_acc=0.9145 | val_mIoU=0.8251 | lr=5.00e-04
+Epoch 020/30 | train_loss=0.1038 | val_loss=0.1760 | val_acc=0.9382 | val_mIoU=0.8687 | lr=5.00e-04
+[CKPT] Salvato checkpoint epoca 20: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1/checkpoint_epoch_020.pt
+Epoch 021/30 | train_loss=0.1065 | val_loss=0.1025 | val_acc=0.9545 | val_mIoU=0.9017 | lr=5.00e-04
+Epoch 022/30 | train_loss=0.1027 | val_loss=0.1108 | val_acc=0.9549 | val_mIoU=0.9021 | lr=5.00e-04
+Epoch 023/30 | train_loss=0.1118 | val_loss=0.1682 | val_acc=0.9464 | val_mIoU=0.8872 | lr=5.00e-04
+[EARLY STOP] Nessun miglioramento val_loss per 10 epoche (best=0.1008). Stop.
+[DONE] Training completato. Best val loss: 0.1008
+[DONE] Checkpoint in: /home/agritech/Documents/segmentazione_panottica/cloud_detector/Fold_1
+/home/agritech/Documents/segmentazione_panottica/train_unet_pastis_rgb.py:543: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(best_path, map_location=device)
+[TEST] loss=0.1260 | acc=0.9571 | mIoU=0.8998 (folds=['pastis-rgb-fold1'])
+[INFO] Timestamp end: 2026-05-13T20:20:38

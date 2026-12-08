@@ -128,7 +128,7 @@ def get_model(config, mode="semantic"):
                 
                 # Q, K, V projections
                 qkv = self.qkv_proj(x_flat)  # (B, H_down*W_down, 3*d_model)
-                q, k, v = qkv.chunk(3, dim=-1)  # Ognuno (B, H_down*W_down, d_model)
+                q, k, v = qkv.chunk(3, dim=-1)  # Each (B, H_down*W_down, d_model)
                 
                 # Multi-head attention (now on 32x32=1024 instead of 128x128=16384)
                 attn_output, _ = self.multihead_attn(q, k, v)  # (B, H_down*W_down, d_model)
@@ -197,7 +197,7 @@ def get_model(config, mode="semantic"):
                 # Learnable scaling for the NDVI mean (same principle as the map).
                 self.ndvi_mean_scale = nn.Parameter(torch.tensor(1.0))
                 
-                # Stress Global Branch - ternario (healthy / warning / critical)
+                # Stress global branch - ternary (healthy / warning / critical)
                 self.stress_global = nn.Sequential(
                     nn.AdaptiveAvgPool2d(1),
                     nn.Flatten(),
@@ -208,7 +208,7 @@ def get_model(config, mode="semantic"):
                     nn.Linear(16, forecast_steps * self.num_stress_classes),
                 )
 
-                # Stress Map Branch - ternario pixel-wise
+                # Stress map branch - pixel-wise ternary
                 self.stress_map_head = nn.Sequential(
                     nn.Conv2d(in_channels, 32, 3, padding=1),
                     nn.BatchNorm2d(32),
@@ -246,7 +246,7 @@ def get_model(config, mode="semantic"):
                 # Returns logits: the loss applies softmax/cross_entropy in a numerically stable way.
                 stress_global = stress_global_logits
 
-                # Stress map ternario: (B, forecast_steps, H, W, 3)
+                # Ternary stress map: (B, forecast_steps, H, W, 3)
                 stress_map_logits = self.stress_map_head(x_attended)
                 B, _, H, W = stress_map_logits.shape
                 stress_map = stress_map_logits.view(
