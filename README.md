@@ -133,7 +133,7 @@ python train_ndvi_forecasting.py --mode forecasting --device cuda \
     --input_steps 4 --forecast_steps <k> --forecast_lag_days 7 \
     --batch_size 8 --epochs 150 --lr 0.0001 --lr_scheduler step --lr_step_size 35 --lr_gamma 0.5 \
     --ndvi_loss_type mae --ndvi_stress_threshold 0.4 \
-    --use_focal_stress --focal_gamma 2 --stress_label_smoothing 0.03 \
+    --use_focal_stress --focal_gamma 2 \
     --warmup 0 --val_every 1 --val_after 0 \
     --resume_path ./../base_utae/results/base_utae_fs<k>/Fold_<f>/model_best_so_far.pth.tar
   ```
@@ -154,7 +154,7 @@ python train_ndvi_forecasting.py --mode forecasting --device cuda \
     --batch_size 8 --epochs 150 --lr 0.0001 --lr_scheduler step --lr_step_size 35 --lr_gamma 0.5 \
     --weight_ndvi_map 1.0 --weight_ndvi_mean 0.5 --weight_stress 0.3 \
     --ndvi_loss_type mae --ndvi_stress_threshold 0.4 \
-    --use_focal_stress --focal_gamma 2 --stress_label_smoothing 0.03 \
+    --use_focal_stress --focal_gamma 2 \
     --warmup 0 --val_every 1 --val_after 0 \
     --resume_path ./results/convlstm_stage1_fs<k>/Fold_<f>/model_best_so_far.pth.tar
   ```
